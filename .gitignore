@@ -1,0 +1,16 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+/config/kpmp.R
+/data/
+/results/
+*.h5seurat
+*.h5ad
+*.rds
+*.RData
+*.loom
+*.fcs
+*.fastq
+*.fastq.gz
