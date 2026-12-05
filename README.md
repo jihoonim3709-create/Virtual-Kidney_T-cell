@@ -1,16 +1,45 @@
 # Virtual Kidney T Cell
 
-Reproducible analyses of kidney T cell states and their tissue niches. The first workflow uses KPMP single-cell RNA-seq to summarize putative γδ T cells across donors and prioritize tubular epithelial compartments for spatial follow-up.
+Reproducible analyses of kidney T cell states and their tissue niches. The current priority is to audit the KPMP single-cell RNA-seq cohort and establish a donor-supported T/NK cell reference for subsequent analyses.
 
-## First workflow
+## Start here: KPMP scRNA-seq audit
+
+Inspect the original KPMP PREMIERE SC version 2 file and count captured cells, donors, specimens, and libraries by condition. Review missing identifiers and design conflicts before comparing groups. The audit reads metadata without loading the RNA expression matrix.
+
+```sh
+Rscript --vanilla scripts/01_kpmp_inspect_h5seurat.R "path/to/KPMP.h5seurat"
+Rscript --vanilla scripts/01b_kpmp_scrna_audit.R "path/to/KPMP.h5seurat" results/kpmp/atlas_audit subclass.level.l1
+```
+
+The audit expects `condition`, `KPMPID`, `SpecimenID`, and `LibraryID`. The last argument selects the annotation or cluster column. When omitted, it uses `subclass.level.l1` if available. Check the original atlas label before selecting T/NK cells because a broad lymphoid annotation can also contain B and plasma cells.
+
+For an existing reclustered T/NK object, export one row per cell. Replace `tnk` with the object in your R session and use the column that holds the reviewed cluster IDs in place of `new_cluster` if it has another name.
+
+```r
+dir.create("data", showWarnings = FALSE)
+md <- tnk[[]]
+fields <- c("condition", "KPMPID", "SpecimenID", "LibraryID", "new_cluster")
+stopifnot(all(fields %in% names(md)))
+write.csv(data.frame(cell = rownames(md), md[fields]),
+          "data/kpmp_tnk_metadata.csv", row.names = FALSE)
+```
+
+```sh
+Rscript --vanilla scripts/01b_kpmp_scrna_audit.R data/kpmp_tnk_metadata.csv results/kpmp/tnk_audit new_cluster
+```
+
+The output includes cohort and sample inventories, missingness and mapping checks, counts per donor and subgroup, and subgroup coverage. Coverage is calculated from donor-level counts within each condition and subgroup. The largest donor share is the largest donor count divided by the sum of donor-assigned cells. Cells with missing keys are reported in the missingness table. Cohort totals count all cells with a recorded condition, while the manifest and subgroup tables require their respective keys.
+
+Use the cohort inventory to retain the original condition categories. Review T/NK annotations and donor representation before choosing groups for donor-level expression analysis. These summaries describe the cells captured in the input object.
+
+## γδ T cell and epithelial follow-up
 
 | Step | Input | Output |
 | --- | --- | --- |
-| Inspect the h5Seurat schema | KPMP PREMIERE SC version 2 `.h5seurat` | Available metadata fields and assay structure |
 | Summarize γδ T candidates | Annotated KPMP Seurat `.rds` with raw RNA counts | Donor-level counts for three candidate definitions and `CD69`/`ITGAE` co-detection |
 | Compare epithelial `CDH1` detection | The same annotated object | Within-donor differences against mature proximal tubule, cohort summaries, and a PNG figure |
 
-## Running locally
+### Running the follow-up locally
 
 1. Open `Virtual-Kidney_T-cell.Rproj` in RStudio. Install `hdf5r` for the schema inspection and `SeuratObject` 5.x for the analyses. If your object uses classes from the full `Seurat` package, use the Seurat setup that produced it.
 2. Check the metadata in your copy of the atlas. Use the RDS from your existing Seurat workflow, or save its annotated object with `saveRDS()`. Preserve the raw RNA counts so that a positive count can be used to define gene detection.
@@ -18,7 +47,6 @@ Reproducible analyses of kidney T cell states and their tissue niches. The first
 4. Run from the project root.
 
 ```sh
-Rscript --vanilla scripts/01_kpmp_inspect_h5seurat.R "path/to/KPMP.h5seurat"
 Rscript --vanilla scripts/02_kpmp_gdt_summary.R config/kpmp.R
 Rscript --vanilla scripts/03_kpmp_epithelial_cdh1.R config/kpmp.R
 ```
