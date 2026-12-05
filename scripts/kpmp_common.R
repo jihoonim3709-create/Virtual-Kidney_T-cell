@@ -71,3 +71,30 @@ read_gene_counts <- function(assay, genes, cells) {
   }
   counts
 }
+
+count_rows <- function(metadata, keys) {
+  columns <- metadata[stats::complete.cases(metadata[keys]), keys, drop = FALSE]
+  if (!nrow(columns)) {
+    columns$n_cells <- integer()
+    return(columns)
+  }
+  stats::aggregate(list(n_cells = rep.int(1L, nrow(columns))), columns, sum)
+}
+
+summarize_groups <- function(counts) {
+  if (!nrow(counts)) {
+    return(data.frame(condition = character(), subgroup = character(), n_cells = integer(),
+                      n_donors = integer(), n_donors_ge10 = integer(), n_donors_ge20 = integer(),
+                      top_donor_share_pct = numeric()))
+  }
+  keys <- unique(counts[c("condition", "subgroup")])
+  # There is exactly one row per donor within each condition and subgroup.
+  summary <- lapply(seq_len(nrow(keys)), function(index) {
+    select <- counts$condition == keys$condition[index] & counts$subgroup == keys$subgroup[index]
+    n <- counts$n_cells[select]
+    data.frame(keys[index, , drop = FALSE], n_cells = sum(n), n_donors = length(n),
+               n_donors_ge10 = sum(n >= 10L), n_donors_ge20 = sum(n >= 20L),
+               top_donor_share_pct = 100 * max(n) / sum(n))
+  })
+  do.call(rbind, summary)
+}

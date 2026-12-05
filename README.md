@@ -1,8 +1,22 @@
 # Virtual Kidney T Cell
 
-Reproducible analyses of kidney T cell states and their tissue niches. The current priority is to audit the KPMP single-cell RNA-seq cohort and establish a donor-supported T/NK cell reference for subsequent analyses.
+Reproducible analyses of kidney T cell states and their tissue niches. The current priority is to establish a donor-supported T-cell reference from KPMP single-cell RNA-seq.
 
-## Start here: KPMP scRNA-seq audit
+## KPMP T-cell reclustering
+
+Run from the repository root with Seurat 5 and the QC-reviewed Stage 24 immune checkpoint from the existing KPMP workflow.
+
+```sh
+Rscript --vanilla scripts/01c_kpmp_tcell_recluster.R "data/processed/obj_immune_core_stage24.rds" "results/kpmp/tcell_recluster"
+```
+
+Substitute the actual checkpoint path and choose a new output directory for each run. The checkpoint must contain the RNA counts layer, `condition`, `KPMPID`, `SpecimenID`, `LibraryID`, and `cluster_immune_r0.4`.
+
+The screen starts with reviewed Stage 24 immune clusters 0, 1, 5, 7, and 10. It retains cells with at least two detected T-panel genes (`CD3D`, `CD3E`, `TRAC`) or detection of `TRDC`, a `TRGC` gene, and `CD3D` or `CD3E`. This RNA-supported subset can omit T cells with low marker capture. γδ candidates outside the reviewed clusters are saved for follow-up. Cytotoxic marker expression is retained for review.
+
+The workflow recalculates normalization, variable features, PCA, Louvain clusters and UMAP within the selected subset. It saves the Seurat object, cluster and condition UMAPs, a marker dot plot, per-cell coordinates, selection counts, and donor coverage. The default uses up to 30 PCs for neighbors and embedding, resolution 0.4, and seed 42. Use the marker plot and donor coverage to review cluster labels before comparing conditions.
+
+## KPMP scRNA-seq audit
 
 Inspect the original KPMP PREMIERE SC version 2 file and count captured cells, donors, specimens, and libraries by condition. Review missing identifiers and design conflicts before comparing groups. The audit reads metadata without loading the RNA expression matrix.
 
